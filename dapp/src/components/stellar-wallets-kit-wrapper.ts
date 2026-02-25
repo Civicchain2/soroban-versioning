@@ -1,45 +1,42 @@
 /**
- * Stellar Wallet Kit Loader (JSR only)
+ * Stellar Wallet Kit Loader
+ *
+ * Uses @creit.tech/stellar-wallets-kit (npm v1) which provides:
+ *   - new StellarWalletsKit({ network, selectedWalletId, modules })
+ *   - kit.openModal({ onWalletSelected })
+ *   - kit.getAddress()
+ *   - kit.signTransaction(xdr, opts)
  */
 
-import type { StellarWalletsKit as StellarWalletsKitType } from "@creit.tech/stellar-wallets-kit-jsr";
+import {
+  StellarWalletsKit,
+  WalletNetwork,
+  allowAllModules,
+  FREIGHTER_ID,
+} from "@creit.tech/stellar-wallets-kit";
+import type { StellarWalletsKit as StellarWalletsKitType } from "@creit.tech/stellar-wallets-kit";
 
-let cachedModule: typeof import("@creit.tech/stellar-wallets-kit-jsr") | null = null;
 let kitInstance: StellarWalletsKitType | null = null;
-let kitPromise: Promise<StellarWalletsKitType> | null = null;
 
 /**
- * Load module (cached)
- */
-export async function getWalletKit() {
-  if (cachedModule) return cachedModule;
-
-  console.log("[WalletKit] Loading JSR module...");
-  cachedModule = await import("@creit.tech/stellar-wallets-kit-jsr");
-
-  console.log("[WalletKit] ✅ Module loaded");
-
-  return cachedModule;
-}
-
-/**
- * Get singleton kit instance
+ * Get singleton kit instance (lazy-initialized)
  */
 export async function getKit(): Promise<StellarWalletsKitType> {
   if (kitInstance) return kitInstance;
-  if (kitPromise) return kitPromise;
 
-  kitPromise = (async () => {
-    const { StellarWalletsKit } = await getWalletKit();
+  const networkPassphrase =
+    import.meta.env.PUBLIC_SOROBAN_NETWORK_PASSPHRASE || "";
+  const network = /Test/i.test(networkPassphrase)
+    ? WalletNetwork.TESTNET
+    : WalletNetwork.PUBLIC;
 
-    const kit = new StellarWalletsKit() as StellarWalletsKitType;
+  kitInstance = new StellarWalletsKit({
+    network,
+    selectedWalletId: FREIGHTER_ID,
+    modules: allowAllModules(),
+  });
 
-    kitInstance = kit;
+  console.log("[WalletKit] Kit initialized for network:", network);
 
-    console.log("[WalletKit] ✅ Kit initialized");
-
-    return kit;
-  })();
-
-  return kitPromise;
+  return kitInstance;
 }

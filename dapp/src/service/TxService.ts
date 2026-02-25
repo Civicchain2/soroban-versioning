@@ -9,11 +9,11 @@ export async function signAssembledTransaction(assembledTx: any): Promise<string
 
   const preparedXdr = assembledTx.toXDR();
 
-  // Get the actual StellarWalletsKit instance
+  // Get the singleton StellarWalletsKit instance
   const walletKitInstance = await getKit();
 
-  // Now sign the transaction using the instance method
-  const { signedTxXdr } = await walletKitInstance.StellarWalletsKit.signTransaction(preparedXdr);
+  // Sign the transaction using the kit instance
+  const { signedTxXdr } = await walletKitInstance.signTransaction(preparedXdr);
 
   return signedTxXdr;
 }

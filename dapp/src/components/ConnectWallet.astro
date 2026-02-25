@@ -37,20 +37,28 @@
 
   async function connectWallet() {
     try {
-      // Dynamically import getKit to avoid TS warnings
-      const { getKit } = await import("./stellar-wallets-kit-wrapper");
+      const { getKit } = await import("./stellar-wallets-kit-wrapper.ts");
 
       const walletKit = await getKit();
 
       console.log("Opening wallet modal...");
-      await walletKit.openModal();
+      await walletKit.openModal({
+        onWalletSelected: async (option) => {
+          try {
+            walletKit.setWallet(option.id);
+            const { address } = await walletKit.getAddress();
 
-      // After wallet selected, read address
-      const { address } = (await walletKit.getSelectedWallet?.()) || {};
+            if (!address) return;
 
-      if (!address) return;
-
-      await setLoggedIn(address);
+            await setLoggedIn(address);
+          } catch (innerErr) {
+            console.error("Error after wallet selection:", innerErr);
+          }
+        },
+        onClosed: (err) => {
+          if (err) console.log("Wallet modal closed:", err.message);
+        },
+      });
     } catch (err) {
       console.error("Wallet connection failed:", err);
     }
