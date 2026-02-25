@@ -1,42 +1,37 @@
 /**
- * Stellar Wallet Kit Loader
+ * Stellar Wallet Kit Loader (JSR v2)
  *
- * Uses @creit.tech/stellar-wallets-kit (npm v1) which provides:
- *   - new StellarWalletsKit({ network, selectedWalletId, modules })
- *   - kit.openModal({ onWalletSelected })
- *   - kit.getAddress()
- *   - kit.signTransaction(xdr, opts)
+ * Uses @creit-tech/stellar-wallets-kit (JSR) which provides a static API:
+ *   - StellarWalletsKit.init({ modules, theme? })
+ *   - StellarWalletsKit.openModal({ onWalletSelected, onClosed? })
+ *   - StellarWalletsKit.getAddress()
+ *   - StellarWalletsKit.signTransaction(xdr, opts?)
+ *   - StellarWalletsKit.on(event, handler)
+ *
+ * All methods are static -- there is no kit "instance" in v2.
  */
 
-import {
-  StellarWalletsKit,
-  WalletNetwork,
-  allowAllModules,
-  FREIGHTER_ID,
-} from "@creit.tech/stellar-wallets-kit";
-import type { StellarWalletsKit as StellarWalletsKitType } from "@creit.tech/stellar-wallets-kit";
+import { StellarWalletsKit } from "@creit-tech/stellar-wallets-kit";
+import { defaultModules } from "@creit-tech/stellar-wallets-kit/modules/utils";
 
-let kitInstance: StellarWalletsKitType | null = null;
+let initialized = false;
 
 /**
- * Get singleton kit instance (lazy-initialized)
+ * Ensure the kit is initialized (idempotent).
+ * Call this before using any StellarWalletsKit static methods.
  */
-export async function getKit(): Promise<StellarWalletsKitType> {
-  if (kitInstance) return kitInstance;
+export function initKit(): void {
+  if (initialized) return;
 
-  const networkPassphrase =
-    import.meta.env.PUBLIC_SOROBAN_NETWORK_PASSPHRASE || "";
-  const network = /Test/i.test(networkPassphrase)
-    ? WalletNetwork.TESTNET
-    : WalletNetwork.PUBLIC;
-
-  kitInstance = new StellarWalletsKit({
-    network,
-    selectedWalletId: FREIGHTER_ID,
-    modules: allowAllModules(),
+  StellarWalletsKit.init({
+    modules: defaultModules(),
   });
 
-  console.log("[WalletKit] Kit initialized for network:", network);
-
-  return kitInstance;
+  initialized = true;
+  console.log("[WalletKit] Kit initialized (JSR v2)");
 }
+
+/**
+ * Re-export the class so consumers can call static methods directly.
+ */
+export { StellarWalletsKit };

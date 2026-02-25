@@ -1,4 +1,4 @@
-import { getKit } from "../components/stellar-wallets-kit";
+import { initKit, StellarWalletsKit } from "../components/stellar-wallets-kit";
 
 export async function signAssembledTransaction(assembledTx: any): Promise<string> {
   const sim = await assembledTx.simulate();
@@ -9,11 +9,11 @@ export async function signAssembledTransaction(assembledTx: any): Promise<string
 
   const preparedXdr = assembledTx.toXDR();
 
-  // Get the singleton StellarWalletsKit instance
-  const walletKitInstance = await getKit();
+  // Ensure the kit is initialized before signing
+  initKit();
 
-  // Sign the transaction using the kit instance
-  const { signedTxXdr } = await walletKitInstance.signTransaction(preparedXdr);
+  // Sign the transaction using the static API (JSR v2)
+  const { signedTxXdr } = await StellarWalletsKit.signTransaction(preparedXdr);
 
   return signedTxXdr;
 }

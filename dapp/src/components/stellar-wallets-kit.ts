@@ -1,8 +1,9 @@
 /**
- * Stellar Wallets Kit Initialization
+ * Stellar Wallets Kit (JSR v2)
  *
  * Re-exports from the wrapper module.
- * getKit() returns a singleton StellarWalletsKit instance.
+ *   - initKit()             -- call once to initialize the kit
+ *   - StellarWalletsKit     -- class with static methods (getAddress, signTransaction, etc.)
  */
 
-export { getKit } from "./stellar-wallets-kit-wrapper";
+export { initKit, StellarWalletsKit } from "./stellar-wallets-kit-wrapper";

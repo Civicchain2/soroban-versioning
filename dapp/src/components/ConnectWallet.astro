@@ -1,6 +1,6 @@
 ---
-// ConnectWallet.astro (JSR-only)
-// All wallet logic now dynamically imports getKit to avoid TS warnings
+// ConnectWallet.astro
+// Uses Stellar Wallets Kit JSR v2 (static API via dynamic import)
 ---
 <div id="connect-wrap" class="relative">
   <button
@@ -37,16 +37,19 @@
 
   async function connectWallet() {
     try {
-      const { getKit } = await import("./stellar-wallets-kit-wrapper.ts");
+      const { initKit, StellarWalletsKit } = await import(
+        "./stellar-wallets-kit-wrapper.ts"
+      );
 
-      const walletKit = await getKit();
+      // Ensure kit is initialized (idempotent)
+      initKit();
 
       console.log("Opening wallet modal...");
-      await walletKit.openModal({
+      await StellarWalletsKit.openModal({
         onWalletSelected: async (option) => {
           try {
-            walletKit.setWallet(option.id);
-            const { address } = await walletKit.getAddress();
+            StellarWalletsKit.setWallet(option.id);
+            const { address } = await StellarWalletsKit.getAddress();
 
             if (!address) return;
 
