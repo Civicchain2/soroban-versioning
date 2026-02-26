@@ -3,30 +3,23 @@
 // Uses Stellar Wallets Kit JSR v2 (static API via dynamic import)
 ---
 <div id="connect-wrap" class="relative">
-  <button
-    id="connect-button"
-    class="h-10 px-4 flex items-center gap-2 bg-white shadow-button text-pink font-medium rounded"
-    aria-label="Connect wallet"
-    title="Connect your wallet"
-  >
-    <span id="connect-text">Connect</span>
-    <img src="/icons/connect.png" alt="Connect wallet icon" class="w-5 h-5"/>
-  </button>
+  <div id="button-wrapper"></div>
 </div>
 
 <script>
   import { initKit, StellarWalletsKit } from "./stellar-wallets-kit-wrapper";
 
   let publicKey = null;
-
-  const button = document.getElementById("connect-button");
-  const textEl = document.getElementById("connect-text");
+  let button: HTMLButtonElement | null = null;
+  let textEl: HTMLSpanElement | null = null;
 
   async function setLoggedIn(address: string) {
-    textEl!.textContent = "Profile";
-    button!.classList.remove("bg-white", "text-pink");
-    button!.classList.add("bg-primary", "text-white");
-    button!.title = address;
+    if (!button || !textEl) return;
+    
+    textEl.textContent = "Profile";
+    button.classList.remove("bg-white", "text-pink");
+    button.classList.add("bg-primary", "text-white");
+    button.title = address;
     publicKey = address;
 
     window.dispatchEvent(
@@ -36,34 +29,72 @@
     localStorage.setItem("publicKey", address);
   }
 
+  function setupButton() {
+    button = document.querySelector("#button-wrapper button");
+    if (button) {
+      textEl = button.querySelector("span");
+      
+      // Apply custom styling to the created button
+      button.classList.add("h-10", "px-4", "flex", "items-center", "gap-2", "bg-white", "shadow-button", "text-pink", "font-medium", "rounded");
+      button.setAttribute("aria-label", "Connect wallet");
+      button.setAttribute("title", "Connect your wallet");
+
+      // Find and style the icon if it exists
+      const icon = button.querySelector("img");
+      if (icon) {
+        icon.src = "/icons/connect.png";
+        icon.alt = "Connect wallet icon";
+        icon.classList.add("w-5", "h-5");
+      }
+
+      button.addEventListener("click", connectWallet);
+    }
+  }
+
   async function connectWallet() {
     try {
       initKit();
 
-      await StellarWalletsKit.openModal({
-        onWalletSelected: async (option: { id: string }) => {
-          try {
-            StellarWalletsKit.setWallet(option.id);
-            const { address } = await StellarWalletsKit.getAddress();
-
-            if (!address) return;
-
-            await setLoggedIn(address);
-          } catch (innerErr) {
-            console.error("Error after wallet selection:", innerErr);
-          }
-        },
-        onClosed: (err: Error | undefined) => {
-          if (err) console.log("Wallet modal closed:", err.message);
-        },
+      // Use createButton callback pattern instead of openModal
+      const walletSelected = await new Promise<string>((resolve, reject) => {
+        StellarWalletsKit.getAddress()
+          .then(({ address }) => {
+            if (address) {
+              resolve(address);
+            } else {
+              reject(new Error("No address returned"));
+            }
+          })
+          .catch(reject);
       });
+
+      if (walletSelected) {
+        await setLoggedIn(walletSelected);
+      }
     } catch (err) {
       console.error("Wallet connection failed:", err);
     }
   }
 
-  button!.addEventListener("click", connectWallet);
+  // Initialize with createButton
+  async function init() {
+    try {
+      initKit();
+      const wrapper = document.getElementById("button-wrapper");
+      if (wrapper) {
+        StellarWalletsKit.createButton(wrapper);
+        setupButton();
+      }
+    } catch (err) {
+      console.error("Failed to create wallet button:", err);
+    }
+  }
 
+  // Check for stored connection and initialize
   const stored = localStorage.getItem("publicKey");
-  if (stored) setLoggedIn(stored);
+  if (stored) {
+    setLoggedIn(stored);
+  }
+
+  init();
 </script>
