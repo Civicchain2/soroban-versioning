@@ -14,20 +14,21 @@
   </button>
 </div>
 
-<script type="module">
+<script>
+  import { initKit, StellarWalletsKit } from "./stellar-wallets-kit-wrapper";
+
   let publicKey = null;
 
   const button = document.getElementById("connect-button");
   const textEl = document.getElementById("connect-text");
 
-  async function setLoggedIn(address) {
-    textEl.textContent = "Profile";
-    button.classList.remove("bg-white", "text-pink");
-    button.classList.add("bg-primary", "text-white");
-    button.title = address;
+  async function setLoggedIn(address: string) {
+    textEl!.textContent = "Profile";
+    button!.classList.remove("bg-white", "text-pink");
+    button!.classList.add("bg-primary", "text-white");
+    button!.title = address;
     publicKey = address;
 
-    // Notify global or store if needed
     window.dispatchEvent(
       new CustomEvent("walletConnected", { detail: { address } })
     );
@@ -37,16 +38,10 @@
 
   async function connectWallet() {
     try {
-      const { initKit, StellarWalletsKit } = await import(
-        "./stellar-wallets-kit-wrapper.ts"
-      );
-
-      // Ensure kit is initialized (idempotent)
       initKit();
 
-      console.log("Opening wallet modal...");
       await StellarWalletsKit.openModal({
-        onWalletSelected: async (option) => {
+        onWalletSelected: async (option: { id: string }) => {
           try {
             StellarWalletsKit.setWallet(option.id);
             const { address } = await StellarWalletsKit.getAddress();
@@ -58,7 +53,7 @@
             console.error("Error after wallet selection:", innerErr);
           }
         },
-        onClosed: (err) => {
+        onClosed: (err: Error | undefined) => {
           if (err) console.log("Wallet modal closed:", err.message);
         },
       });
@@ -67,9 +62,8 @@
     }
   }
 
-  button.addEventListener("click", connectWallet);
+  button!.addEventListener("click", connectWallet);
 
-  // Auto-update if already connected
   const stored = localStorage.getItem("publicKey");
   if (stored) setLoggedIn(stored);
 </script>
